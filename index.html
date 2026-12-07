@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YOUR VOICE | 声の架け橋 学校のデジタル目安箱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="head">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <span class="postbox"><i></i></span>
+      <span><b>YOUR VOICE ─ 声の架け橋</b><small>生徒の声を、学校の未来へ。みんなの提案の「いま」がわかる学校ポータル</small></span>
+    </a>
+    <div class="links"><a href="teacher.html">教員用ログイン</a></div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <div class="wrap" id="tabs">
+    <button class="tab on" data-view="send">📮 意見を送る</button>
+    <button class="tab" data-view="track">📍 追跡・進捗</button>
+    <button class="tab" data-view="open">💬 審議中の意見<span class="n" id="nOpen">0</span></button>
+    <button class="tab" data-view="ok">✅ 成立掲示板<span class="n" id="nOk">0</span></button>
+    <button class="tab" data-view="ng">❌ 不成立一覧・理由<span class="n" id="nNg">0</span></button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- 意見を送る -->
+  <section id="v-send">
+    <div class="card">
+      <h2><span class="postbox" style="width:34px;height:34px;border-radius:9px"><i style="width:15px;height:8px;border-width:2px"></i></span>匿名で意見を送る</h2>
+      <p class="lead">名前や学年・クラスの入力は任意です。送った意見は <b>生徒会 → 教頭 → 校長 → 教育委員会</b> の順に審議され、進み具合をあとから確認できます。</p>
+
+      <form id="form">
+        <label for="subject">意見のタイトル<span class="req">必須</span></label>
+        <input type="text" id="subject" maxlength="60" required placeholder="例:図書室の開館時間を放課後1時間延長してほしい">
+
+        <label for="category">提案カテゴリ<span class="req">必須</span></label>
+        <select id="category" required><option value="">選択してください</option></select>
+
+        <label for="body">具体的に実現したい内容・理由<span class="req">必須</span></label>
+        <textarea id="body" maxlength="2000" required placeholder="どのような現状があり、どう改善したいか具体的な理由を記入してください…"></textarea>
+        <div class="count"><span id="cnt">0</span> / 2000</div>
+
+        <div class="row">
+          <div><label for="grade">学年<span class="opt">任意</span></label>
+            <select id="grade"><option value="">回答しない</option><option>1年</option><option>2年</option><option>3年</option></select></div>
+          <div><label for="cls">クラス<span class="opt">任意</span></label><input type="text" id="cls" maxlength="10"></div>
+          <div><label for="num">出席番号<span class="opt">任意</span></label><input type="text" id="num" maxlength="10"></div>
+          <div><label for="name">氏名<span class="opt">任意</span></label><input type="text" id="name" maxlength="30"></div>
+        </div>
+        <p class="lead" style="margin-top:6px;font-size:12px">※クラス・出席番号・氏名は管理者にだけ表示され、生徒会・先生方の審査画面や公開ページには出ません。</p>
+
+        <label class="check" for="consent">
+          <input type="checkbox" id="consent">
+          <span>個人情報を除いたうえで、この意見を「審議中の意見」「成立掲示板」「不成立一覧」に掲載してもよいです。
+            <small>チェックがない場合、公開ページには掲載されません(審議はされます)。</small></span>
+        </label>
+
+        <div class="info">🔎 <b>重複チェック:</b> 投稿の前に、すでに出ている意見(審議中・成立・不成立)と内容が似ていないか自動で調べます。</div>
+        <div class="note">⚠ 他の人の悪口や、個人が特定できる内容は書かないでください。</div>
+
+        <button class="btn red block" type="submit">ポストに投函する</button>
+      </form>
+
+      <div class="dup" id="dup" role="alert">
+        <h3>似た意見が見つかりました</h3>
+        <p class="lead" style="margin:4px 0">同じ内容なら、新しく投稿するよりその意見に賛成(いいね)するほうが早く伝わります。</p>
+        <div id="dupList"></div>
+        <div class="acts">
+          <button class="btn ghost small" type="button" id="dupEdit">内容を直す</button>
+          <button class="btn small" type="button" id="dupForce">別の意見としてこのまま投稿する</button>
+        </div>
+      </div>
+
+      <div class="receipt" id="receipt" role="status">
+        <h3>✅ ご意見を受け付けました。</h3>
+        <p>受付番号と確認コードを控えてください(スクリーンショット推奨)。確認コードはこの画面でのみ表示します。</p>
+        <div class="codes">
+          <div><small>受付番号</small><b id="rNo"></b></div>
+          <div><small>確認コード</small><b id="rCode"></b></div>
+        </div>
+        <p style="margin:0"><a href="#" id="goTrack">→ 追跡・進捗を見る</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 追跡 -->
+  <section id="v-track" hidden>
+    <div class="card">
+      <h2>📍 この端末から送信された意見の配送状況</h2>
+      <p class="lead">この端末(ブラウザ)で送った意見が、いまどこまで進んでいるかを表示します。</p>
+      <div class="posts" id="mine"></div>
+    </div>
+    <div class="card">
+      <h2>受付番号で確認</h2>
+      <p class="lead">別の端末から送った意見や、前に送った意見は、投稿時の受付番号と確認コードで確認できます。</p>
+      <form id="checkForm">
+        <div class="row">
+          <div><label for="cNo">受付番号</label><input type="text" id="cNo" placeholder="YV-1006" autocomplete="off"></div>
+          <div><label for="cCode">確認コード</label><input type="text" id="cCode" placeholder="6文字" autocomplete="off"></div>
+        </div>
+        <button class="btn ghost" type="submit" style="margin-top:14px">確認する</button>
+      </form>
+      <p class="lead" style="margin-top:10px" id="demoHint" hidden>※デモ用:<b>YV-1001</b> / <b>DEMO01</b> で試せます。</p>
+      <div id="checkResult"></div>
+    </div>
+  </section>
+
+  <!-- 公開掲示板(審議中・成立・不成立で共通) -->
+  <section id="v-board" hidden>
+    <div class="card">
+      <h2 id="bTitle"></h2>
+      <p class="lead" id="bLead"></p>
+      <div class="filters">
+        <div><label for="fKey">キーワード</label><input type="search" id="fKey" placeholder="タイトル・本文・コメント"></div>
+        <div><label for="fCat">分野</label><select id="fCat"><option value="">すべて</option></select></div>
+        <div id="fStageBox"><label for="fStage">現在の審議先</label>
+          <select id="fStage"><option value="">すべて</option></select></div>
+        <div><label for="fSort">並び替え</label>
+          <select id="fSort"><option value="likes">いいねが多い順</option><option value="new">最新順</option><option value="old">最古順</option></select></div>
+        <div><label for="fFrom">投稿日(開始)</label><input type="date" id="fFrom"></div>
+        <div><label for="fTo">投稿日(終了)</label><input type="date" id="fTo"></div>
+      </div>
+      <button class="btn ghost small" id="fReset" type="button">検索条件をリセット</button>
+      <div class="posts" id="board"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="wrap">
+  <p>※試作版です。投稿・いいね・確認コード・審査結果はこのブラウザ内に保存されます。学校で実際に使うにはサーバー保存、教員認証、アクセス制御などが必要です。実在する個人情報は入力しないでください。</p>
+</footer>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = YV.esc, view = 'send', pending = null;
+
+  YV.CATEGORIES.forEach(function (c) {
+    $('category').insertAdjacentHTML('beforeend', '<option>' + c + '</option>');
+    $('fCat').insertAdjacentHTML('beforeend', '<option>' + c + '</option>');
+  });
+  YV.ROUTE.forEach(function (r, i) { $('fStage').insertAdjacentHTML('beforeend', '<option value="' + i + '">' + r + '</option>'); });
+  $('body').addEventListener('input', function () { $('cnt').textContent = $('body').value.length; });
+
+  /* ---------- タブ ---------- */
+  var BOARD = {
+    open: { t: '💬 審議中の意見', l: '公開が許可され、先生方が確認した意見のうち、いま審議中のものです。「いいね」で賛成の気持ちを伝えられます。', k: 'pending' },
+    ok: { t: '✅ 成立掲示板', l: '生徒会・教頭・校長・教育委員会の全員が承認し、成立した意見です。', k: 'approved' },
+    ng: { t: '❌ 不成立になった意見と理由一覧', l: 'なぜ不成立となったのか、理由や審議結果を公開し、透明性を確保しています。', k: 'rejected' }
+  };
+  function go(v) {
+    view = v;
+    ['send', 'track'].forEach(function (x) { $('v-' + x).hidden = (v !== x); });
+    $('v-board').hidden = !BOARD[v];
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('on', t.getAttribute('data-view') === v); });
+    if (BOARD[v]) { $('bTitle').textContent = BOARD[v].t; $('bLead').textContent = BOARD[v].l; $('fStageBox').hidden = (v !== 'open'); board(); }
+    if (v === 'track') mine();
+    window.scrollTo({ top: 0 });
+  }
+  $('tabs').addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (t) go(t.getAttribute('data-view')); });
+  $('goTrack').addEventListener('click', function (e) { e.preventDefault(); go('track'); });
+
+  function counts() {
+    var pub = YV.all().filter(YV.isPublic);
+    $('nOpen').textContent = pub.filter(function (p) { return p.result === 'pending'; }).length;
+    $('nOk').textContent = pub.filter(function (p) { return p.result === 'approved'; }).length;
+    $('nNg').textContent = pub.filter(function (p) { return p.result === 'rejected'; }).length;
+  }
+
+  /* ---------- 投稿(重複チェック付き) ---------- */
+  function collect() {
+    return { subject: $('subject').value.trim(), category: $('category').value, body: $('body').value.trim(),
+      grade: $('grade').value, cls: $('cls').value.trim(), num: $('num').value.trim(), name: $('name').value.trim(), publicConsent: $('consent').checked };
+  }
+  function submit(d) {
+    var p = YV.add(d);
+    $('dup').classList.remove('show'); pending = null;
+    $('rNo').textContent = p.no; $('rCode').textContent = p.code;
+    $('receipt').classList.add('show');
+    $('form').reset(); $('cnt').textContent = 0; counts();
+    $('receipt').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = collect(), sim = YV.similar(d.subject, d.body);
+    $('receipt').classList.remove('show');
+    if (sim.length) {
+      pending = d;
+      $('dupList').innerHTML = sim.map(function (p) {
+        return '<div class="item"><div><b>' + esc(p.publicSubject) + '</b>' + YV.badge(p) + '</div>' +
+          '<button class="like' + (YV.isLiked(p.id) ? ' on' : '') + '" type="button" data-id="' + p.id + '">' + (YV.isLiked(p.id) ? '♥' : '♡') + ' この意見に賛成する ' + (p.likes || 0) + '</button></div>';
+      }).join('');
+      $('dup').classList.add('show'); $('dup').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else submit(d);
+  });
+  $('dupForce').addEventListener('click', function () { if (pending) submit(pending); });
+  $('dupEdit').addEventListener('click', function () { $('dup').classList.remove('show'); $('subject').focus(); });
+  $('dupList').addEventListener('click', function (e) {
+    var b = e.target.closest('.like'); if (!b) return;
+    YV.toggleLike(b.getAttribute('data-id'));
+    b.classList.toggle('on'); b.textContent = (b.classList.contains('on') ? '♥' : '♡') + ' 賛成しました'; counts();
+  });
+
+  /* ---------- 追跡 ---------- */
+  function trackCard(p) {
+    return '<article class="post' + (p.result === 'rejected' ? ' ng' : '') + '"><div class="meta"><span class="chip">' + esc(p.category) + '</span>' +
+      '<span class="id">ID: ' + esc(p.no) + '</span><span class="sp">' + YV.badge(p) + '</span></div>' +
+      '<h3>' + esc(p.subject) + '</h3><p class="text">' + esc(p.body) + '</p>' +
+      YV.routeHtml(p) + YV.commentsHtml(p, p.result === 'rejected' ? '不成立となった理由・各審査ステーションの記録' : null) +
+      '<div class="foot"><span class="id">受付: ' + YV.date(p.createdAt) + ' ／ 公開: ' +
+      (YV.isPublic(p) ? '公開中' : (p.publicConsent ? '先生が確認中' : '非公開')) + '</span></div></article>';
+  }
+  function mine() {
+    var l = YV.mine().sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
+    $('mine').innerHTML = l.length ? l.map(trackCard).join('') : '<div class="empty">この端末から送信された意見はまだありません。</div>';
+  }
+  $('demoHint').hidden = !YV.all().some(function (p) { return p.sample; });
+  $('checkForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = YV.find($('cNo').value, $('cCode').value);
+    $('checkResult').innerHTML = p ? '<div class="posts">' + trackCard(p) + '</div>'
+      : '<div class="note" style="background:#fff1f1;border-color:#f3b4b4">受付番号または確認コードが一致しません。入力をご確認ください。</div>';
+  });
+
+  /* ---------- 公開掲示板 ---------- */
+  function board() {
+    var cfg = BOARD[view]; if (!cfg) return;
+    var key = $('fKey').value.trim().toLowerCase(), cat = $('fCat').value, stg = $('fStage').value, sort = $('fSort').value;
+    var from = $('fFrom').value ? new Date($('fFrom').value + 'T00:00:00') : null;
+    var to = $('fTo').value ? new Date($('fTo').value + 'T23:59:59') : null;
+    var list = YV.all().filter(function (p) {
+      if (!YV.isPublic(p) || p.result !== cfg.k) return false;
+      if (cat && p.category !== cat) return false;
+      if (view === 'open' && stg !== '' && String(p.stage) !== stg) return false;
+      var d = new Date(p.createdAt);
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      if (key) {
+        var hay = p.publicSubject + ' ' + p.publicBody + ' ' + p.comments.map(function (c) { return c.text; }).join(' ');
+        if (hay.toLowerCase().indexOf(key) < 0) return false;
+      }
+      return true;
+    });
+    list.sort(function (a, b) {
+      if (sort === 'likes') return ((b.likes || 0) - (a.likes || 0)) || (new Date(b.createdAt) - new Date(a.createdAt));
+      if (sort === 'old') return new Date(a.createdAt) - new Date(b.createdAt);
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    });
+    $('board').innerHTML = list.length ? list.map(function (p) {
+      var on = YV.isLiked(p.id);
+      return '<article class="post' + (p.result === 'rejected' ? ' ng' : '') + '"><div class="meta">' + YV.badge(p) + '<span class="chip">' + esc(p.category) + '</span>' +
+        '<span class="sp">投稿 ' + YV.date(p.createdAt) + '</span></div>' +
+        '<h3>' + esc(p.publicSubject) + '</h3><p class="text">' + esc(p.publicBody) + '</p>' +
+        YV.routeHtml(p, true) + YV.commentsHtml(p, p.result === 'rejected' ? '不成立となった理由・フィードバック' : null) +
+        '<div class="foot"><span></span><button class="like' + (on ? ' on' : '') + '" data-id="' + p.id + '">' + (on ? '♥' : '♡') + ' いいね ' + (p.likes || 0) + '</button></div></article>';
+    }).join('') : '<div class="empty">条件に合う意見はまだありません。</div>';
+  }
+  $('board').addEventListener('click', function (e) {
+    var b = e.target.closest('.like'); if (!b) return;
+    YV.toggleLike(b.getAttribute('data-id')); board();
+  });
+  ['fKey', 'fCat', 'fStage', 'fSort', 'fFrom', 'fTo'].forEach(function (id) { $(id).addEventListener('input', board); $(id).addEventListener('change', board); });
+  $('fReset').addEventListener('click', function () {
+    ['fKey', 'fCat', 'fStage', 'fFrom', 'fTo'].forEach(function (id) { $(id).value = ''; });
+    $('fSort').value = 'likes'; board();
+  });
+
+  counts();
+  var h = (location.hash || '').replace('#', '');
+  if (h === 'track' || BOARD[h]) go(h);
+})();
+</script>
+</body>
+</html>
