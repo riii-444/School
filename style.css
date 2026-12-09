@@ -160,3 +160,11 @@ footer p{max-width:660px;margin:6px auto}
   .card{padding:16px}.route{gap:6px}.step b{font-size:12px}.step{padding:8px 2px}
   .review .two{grid-template-columns:1fr}
 }
+
+/* 追加: 通信まわり */
+.note.err{background:#fff1f1;border-color:#f3b4b4;color:#9b1c1c}
+.btn:disabled,.like:disabled{opacity:.6;cursor:wait}
+
+/* 追加: パスワード欄 */
+label.inline{display:flex;gap:8px;align-items:center;font-weight:500;margin-top:8px;font-size:13px}
+.fielderr{color:var(--red);font-size:13px;font-weight:700;min-height:20px;margin-top:4px}

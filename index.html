@@ -21,7 +21,7 @@
 <nav class="tabs">
   <div class="wrap" id="tabs">
     <button class="tab on" data-view="send">📮 意見を送る</button>
-    <button class="tab" data-view="track">📍 追跡・進捗</button>
+    <button class="tab" data-view="track">📍 進捗確認</button>
     <button class="tab" data-view="open">💬 審議中の意見<span class="n" id="nOpen">0</span></button>
     <button class="tab" data-view="ok">✅ 成立掲示板<span class="n" id="nOk">0</span></button>
     <button class="tab" data-view="ng">❌ 不成立一覧・理由<span class="n" id="nNg">0</span></button>
@@ -29,6 +29,9 @@
 </nav>
 
 <main class="wrap">
+
+  <div class="note err" id="err" role="alert" hidden></div>
+  <div class="note" id="demoBar" hidden>🧪 <b>デモモード</b>:いまは、このブラウザの中にだけ保存されます(他の端末とは共有されません)。全員で共有するには SETUP.md の手順で接続してください。</div>
 
   <!-- 意見を送る -->
   <section id="v-send">
@@ -46,6 +49,15 @@
         <label for="body">具体的に実現したい内容・理由<span class="req">必須</span></label>
         <textarea id="body" maxlength="2000" required placeholder="どのような現状があり、どう改善したいか具体的な理由を記入してください…"></textarea>
         <div class="count"><span id="cnt">0</span> / 2000</div>
+
+        <label for="pw">進み具合を確認するためのパスワード<span class="req">必須</span></label>
+        <input type="password" id="pw" minlength="6" maxlength="50" required autocomplete="new-password" autocapitalize="off" placeholder="自分で決めてください(6文字以上)">
+        <label for="pw2" style="margin-top:10px">パスワード(確認のため、もう一度)<span class="req">必須</span></label>
+        <input type="password" id="pw2" minlength="6" maxlength="50" required autocomplete="new-password" autocapitalize="off">
+        <label class="inline"><input type="checkbox" id="showpw"> パスワードを表示する</label>
+        <div class="fielderr" id="pwErr" role="alert"></div>
+        <div class="info">🔑 あとで「進捗確認」に入力するのは、このパスワードだけです。<b>忘れると確認できなくなります</b>(あとから調べ直すことはできません)。
+          名前・誕生日・「1234」など、他の人に推測されやすいものは避けてください。他の人と同じパスワードは使えません。</div>
 
         <div class="row">
           <div><label for="grade">学年<span class="opt">任意</span></label>
@@ -65,7 +77,7 @@
         <div class="info">🔎 <b>重複チェック:</b> 投稿の前に、すでに出ている意見(審議中・成立・不成立)と内容が似ていないか自動で調べます。</div>
         <div class="note">⚠ 他の人の悪口や、個人が特定できる内容は書かないでください。</div>
 
-        <button class="btn red block" type="submit">ポストに投函する</button>
+        <button class="btn red block" type="submit" id="sendBtn">ポストに投函する</button>
       </form>
 
       <div class="dup" id="dup" role="alert">
@@ -80,12 +92,12 @@
 
       <div class="receipt" id="receipt" role="status">
         <h3>✅ ご意見を受け付けました。</h3>
-        <p>受付番号と確認コードを控えてください(スクリーンショット推奨)。確認コードはこの画面でのみ表示します。</p>
+        <p>あなたの受付番号です(受け付けた順の番号です)。進み具合は、先ほど決めた <b>パスワード</b> だけで確認できます。受付番号の入力は不要です。</p>
         <div class="codes">
           <div><small>受付番号</small><b id="rNo"></b></div>
-          <div><small>確認コード</small><b id="rCode"></b></div>
         </div>
-        <p style="margin:0"><a href="#" id="goTrack">→ 追跡・進捗を見る</a></p>
+        <p style="margin:0 0 8px;font-size:13px">パスワードは画面にも記録にも残りません。忘れないようにしてください。</p>
+        <p style="margin:0"><a href="#" id="goTrack">→ 進み具合を見る</a></p>
       </div>
     </div>
   </section>
@@ -93,21 +105,15 @@
   <!-- 追跡 -->
   <section id="v-track" hidden>
     <div class="card">
-      <h2>📍 この端末から送信された意見の配送状況</h2>
-      <p class="lead">この端末(ブラウザ)で送った意見が、いまどこまで進んでいるかを表示します。</p>
-      <div class="posts" id="mine"></div>
-    </div>
-    <div class="card">
-      <h2>受付番号で確認</h2>
-      <p class="lead">別の端末から送った意見や、前に送った意見は、投稿時の受付番号と確認コードで確認できます。</p>
+      <h2>📍 進み具合を確認する</h2>
+      <p class="lead">意見を送るときに決めた <b>パスワード</b> を入力してください。受付番号の入力は要りません。</p>
       <form id="checkForm">
-        <div class="row">
-          <div><label for="cNo">受付番号</label><input type="text" id="cNo" placeholder="YV-1006" autocomplete="off"></div>
-          <div><label for="cCode">確認コード</label><input type="text" id="cCode" placeholder="6文字" autocomplete="off"></div>
-        </div>
-        <button class="btn ghost" type="submit" style="margin-top:14px">確認する</button>
+        <label for="cPw">パスワード</label>
+        <input type="password" id="cPw" autocomplete="current-password" autocapitalize="off">
+        <label class="inline"><input type="checkbox" id="showCpw"> パスワードを表示する</label>
+        <button class="btn" type="submit" style="margin-top:14px">確認する</button>
       </form>
-      <p class="lead" style="margin-top:10px" id="demoHint" hidden>※デモ用:<b>YV-1001</b> / <b>DEMO01</b> で試せます。</p>
+      <p class="lead" style="margin-top:10px" id="demoHint" hidden>※デモ用:パスワード <b>demo1111</b> で試せます。</p>
       <div id="checkResult"></div>
     </div>
   </section>
@@ -135,14 +141,30 @@
 </main>
 
 <footer class="wrap">
-  <p>※試作版です。投稿・いいね・確認コード・審査結果はこのブラウザ内に保存されます。学校で実際に使うにはサーバー保存、教員認証、アクセス制御などが必要です。実在する個人情報は入力しないでください。</p>
+  <p>投稿は先生方が確認します。いじめや緊急の相談は、この目安箱ではなく、直接先生や相談窓口に伝えてください。</p>
 </footer>
 
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="app.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var esc = YV.esc, view = 'send', pending = null;
+  var esc = YV.esc, view = 'send', pending = null, PUB = [], lastPw = '';
+
+  function showErr(e) {
+    var m = (e && e.message) ? e.message : '';
+    $('err').textContent = '⚠ 処理できませんでした。' + (m ? '(' + m + ')' : '') + ' 通信状況を確認して、もう一度お試しください。';
+    $('err').hidden = false;
+  }
+  function clearErr() { $('err').hidden = true; }
+  function pwOrErr(err) {
+    if (err && err.field === 'password') { $('dup').classList.remove('show'); $('pwErr').textContent = err.message; $('pw').focus(); }
+    else showErr(err);
+  }
+
+  if (YV.configError) { $('err').textContent = '⚠ ' + YV.configError; $('err').hidden = false; }
+  $('demoBar').hidden = YV.remote || !!YV.configError;
 
   YV.CATEGORIES.forEach(function (c) {
     $('category').insertAdjacentHTML('beforeend', '<option>' + c + '</option>');
@@ -150,6 +172,19 @@
   });
   YV.ROUTE.forEach(function (r, i) { $('fStage').insertAdjacentHTML('beforeend', '<option value="' + i + '">' + r + '</option>'); });
   $('body').addEventListener('input', function () { $('cnt').textContent = $('body').value.length; });
+  $('showpw').addEventListener('change', function () { var t = this.checked ? 'text' : 'password'; $('pw').type = t; $('pw2').type = t; });
+  $('showCpw').addEventListener('change', function () { $('cPw').type = this.checked ? 'text' : 'password'; });
+
+  /* ---------- データ読み込み ---------- */
+  async function loadPub() {
+    try { PUB = await YV.publicList(); clearErr(); } catch (e) { showErr(e); }
+    counts();
+  }
+  function counts() {
+    $('nOpen').textContent = PUB.filter(function (p) { return p.result === 'pending'; }).length;
+    $('nOk').textContent = PUB.filter(function (p) { return p.result === 'approved'; }).length;
+    $('nNg').textContent = PUB.filter(function (p) { return p.result === 'rejected'; }).length;
+  }
 
   /* ---------- タブ ---------- */
   var BOARD = {
@@ -157,78 +192,92 @@
     ok: { t: '✅ 成立掲示板', l: '生徒会・教頭・校長・教育委員会の全員が承認し、成立した意見です。', k: 'approved' },
     ng: { t: '❌ 不成立になった意見と理由一覧', l: 'なぜ不成立となったのか、理由や審議結果を公開し、透明性を確保しています。', k: 'rejected' }
   };
-  function go(v) {
+  async function go(v) {
     view = v;
     ['send', 'track'].forEach(function (x) { $('v-' + x).hidden = (v !== x); });
     $('v-board').hidden = !BOARD[v];
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('on', t.getAttribute('data-view') === v); });
-    if (BOARD[v]) { $('bTitle').textContent = BOARD[v].t; $('bLead').textContent = BOARD[v].l; $('fStageBox').hidden = (v !== 'open'); board(); }
-    if (v === 'track') mine();
     window.scrollTo({ top: 0 });
+    if (BOARD[v]) {
+      $('bTitle').textContent = BOARD[v].t; $('bLead').textContent = BOARD[v].l; $('fStageBox').hidden = (v !== 'open');
+      $('board').innerHTML = '<div class="empty">読み込み中…</div>';
+      await loadPub(); if (view === v) board();
+    }
   }
   $('tabs').addEventListener('click', function (e) { var t = e.target.closest('.tab'); if (t) go(t.getAttribute('data-view')); });
-  $('goTrack').addEventListener('click', function (e) { e.preventDefault(); go('track'); });
-
-  function counts() {
-    var pub = YV.all().filter(YV.isPublic);
-    $('nOpen').textContent = pub.filter(function (p) { return p.result === 'pending'; }).length;
-    $('nOk').textContent = pub.filter(function (p) { return p.result === 'approved'; }).length;
-    $('nNg').textContent = pub.filter(function (p) { return p.result === 'rejected'; }).length;
-  }
+  $('goTrack').addEventListener('click', function (e) { e.preventDefault(); $('cPw').value = lastPw; go('track'); });
 
   /* ---------- 投稿(重複チェック付き) ---------- */
   function collect() {
     return { subject: $('subject').value.trim(), category: $('category').value, body: $('body').value.trim(),
-      grade: $('grade').value, cls: $('cls').value.trim(), num: $('num').value.trim(), name: $('name').value.trim(), publicConsent: $('consent').checked };
+      grade: $('grade').value, cls: $('cls').value.trim(), num: $('num').value.trim(), name: $('name').value.trim(), publicConsent: $('consent').checked,
+      password: $('pw').value };
   }
-  function submit(d) {
-    var p = YV.add(d);
+  async function submit(d) {
+    var r = await YV.submit(d);
     $('dup').classList.remove('show'); pending = null;
-    $('rNo').textContent = p.no; $('rCode').textContent = p.code;
+    lastPw = d.password; $('rNo').textContent = 'No.' + r.no;
     $('receipt').classList.add('show');
-    $('form').reset(); $('cnt').textContent = 0; counts();
+    $('form').reset(); $('cnt').textContent = 0; clearErr();
     $('receipt').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
-  $('form').addEventListener('submit', function (e) {
+  $('form').addEventListener('submit', async function (e) {
     e.preventDefault();
-    var d = collect(), sim = YV.similar(d.subject, d.body);
-    $('receipt').classList.remove('show');
-    if (sim.length) {
-      pending = d;
-      $('dupList').innerHTML = sim.map(function (p) {
-        return '<div class="item"><div><b>' + esc(p.publicSubject) + '</b>' + YV.badge(p) + '</div>' +
-          '<button class="like' + (YV.isLiked(p.id) ? ' on' : '') + '" type="button" data-id="' + p.id + '">' + (YV.isLiked(p.id) ? '♥' : '♡') + ' この意見に賛成する ' + (p.likes || 0) + '</button></div>';
-      }).join('');
-      $('dup').classList.add('show'); $('dup').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    } else submit(d);
+    var d = collect(), btn = $('sendBtn');
+    $('pwErr').textContent = '';
+    var prob = YV.pwProblem(d.password);
+    if (d.password !== $('pw2').value) prob = 'パスワードが、もう一度入力したものと一致しません。';
+    if (prob) { $('pwErr').textContent = prob; $('pw').focus(); return; }
+    btn.disabled = true; btn.textContent = '送信中…';
+    try {
+      $('receipt').classList.remove('show');
+      await loadPub();
+      var sim = YV.similar(PUB, d.subject, d.body);
+      if (sim.length) {
+        pending = d;
+        $('dupList').innerHTML = sim.map(function (p) {
+          var on = YV.isLiked(p.id);
+          return '<div class="item"><div><b>' + esc(p.publicSubject) + '</b>' + YV.badge(p) + '</div>' +
+            '<button class="like' + (on ? ' on' : '') + '" type="button" data-id="' + p.id + '">' + (on ? '♥' : '♡') + ' この意見に賛成する ' + (p.likes || 0) + '</button></div>';
+        }).join('');
+        $('dup').classList.add('show'); $('dup').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else await submit(d);
+    } catch (err) { pwOrErr(err); }
+    finally { btn.disabled = false; btn.textContent = 'ポストに投函する'; }
   });
-  $('dupForce').addEventListener('click', function () { if (pending) submit(pending); });
+  $('dupForce').addEventListener('click', async function () {
+    if (!pending) return;
+    var b = this; b.disabled = true;
+    try { await submit(pending); } catch (err) { pwOrErr(err); } finally { b.disabled = false; }
+  });
   $('dupEdit').addEventListener('click', function () { $('dup').classList.remove('show'); $('subject').focus(); });
-  $('dupList').addEventListener('click', function (e) {
-    var b = e.target.closest('.like'); if (!b) return;
-    YV.toggleLike(b.getAttribute('data-id'));
-    b.classList.toggle('on'); b.textContent = (b.classList.contains('on') ? '♥' : '♡') + ' 賛成しました'; counts();
+  $('dupList').addEventListener('click', async function (e) {
+    var b = e.target.closest('.like'); if (!b || b.disabled) return;
+    b.disabled = true;
+    try {
+      var id = b.getAttribute('data-id'), r = await YV.toggleLike(id);
+      PUB.forEach(function (p) { if (p.id === id) p.likes = r.likes; });
+      b.classList.toggle('on', r.on); b.textContent = (r.on ? '♥ 賛成しました ' : '♡ この意見に賛成する ') + r.likes;
+    } catch (err) { showErr(err); } finally { b.disabled = false; }
   });
 
   /* ---------- 追跡 ---------- */
   function trackCard(p) {
     return '<article class="post' + (p.result === 'rejected' ? ' ng' : '') + '"><div class="meta"><span class="chip">' + esc(p.category) + '</span>' +
-      '<span class="id">ID: ' + esc(p.no) + '</span><span class="sp">' + YV.badge(p) + '</span></div>' +
+      '<span class="id">受付 No.' + esc(p.no) + '</span><span class="sp">' + YV.badge(p) + '</span></div>' +
       '<h3>' + esc(p.subject) + '</h3><p class="text">' + esc(p.body) + '</p>' +
       YV.routeHtml(p) + YV.commentsHtml(p, p.result === 'rejected' ? '不成立となった理由・各審査ステーションの記録' : null) +
       '<div class="foot"><span class="id">受付: ' + YV.date(p.createdAt) + ' ／ 公開: ' +
       (YV.isPublic(p) ? '公開中' : (p.publicConsent ? '先生が確認中' : '非公開')) + '</span></div></article>';
   }
-  function mine() {
-    var l = YV.mine().sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
-    $('mine').innerHTML = l.length ? l.map(trackCard).join('') : '<div class="empty">この端末から送信された意見はまだありません。</div>';
-  }
-  $('demoHint').hidden = !YV.all().some(function (p) { return p.sample; });
-  $('checkForm').addEventListener('submit', function (e) {
+  $('demoHint').hidden = !YV.hasSamples();
+  $('checkForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    var p = YV.find($('cNo').value, $('cCode').value);
-    $('checkResult').innerHTML = p ? '<div class="posts">' + trackCard(p) + '</div>'
-      : '<div class="note" style="background:#fff1f1;border-color:#f3b4b4">受付番号または確認コードが一致しません。入力をご確認ください。</div>';
+    try {
+      var p = await YV.track($('cPw').value);
+      $('checkResult').innerHTML = p ? '<div class="posts">' + trackCard(p) + '</div>'
+        : '<div class="note" style="background:#fff1f1;border-color:#f3b4b4">そのパスワードの意見は見つかりませんでした。入力をご確認ください(大文字・小文字は区別しません)。</div>';
+    } catch (err) { showErr(err); }
   });
 
   /* ---------- 公開掲示板 ---------- */
@@ -237,8 +286,8 @@
     var key = $('fKey').value.trim().toLowerCase(), cat = $('fCat').value, stg = $('fStage').value, sort = $('fSort').value;
     var from = $('fFrom').value ? new Date($('fFrom').value + 'T00:00:00') : null;
     var to = $('fTo').value ? new Date($('fTo').value + 'T23:59:59') : null;
-    var list = YV.all().filter(function (p) {
-      if (!YV.isPublic(p) || p.result !== cfg.k) return false;
+    var list = PUB.filter(function (p) {
+      if (p.result !== cfg.k) return false;
       if (cat && p.category !== cat) return false;
       if (view === 'open' && stg !== '' && String(p.stage) !== stg) return false;
       var d = new Date(p.createdAt);
@@ -264,9 +313,14 @@
         '<div class="foot"><span></span><button class="like' + (on ? ' on' : '') + '" data-id="' + p.id + '">' + (on ? '♥' : '♡') + ' いいね ' + (p.likes || 0) + '</button></div></article>';
     }).join('') : '<div class="empty">条件に合う意見はまだありません。</div>';
   }
-  $('board').addEventListener('click', function (e) {
-    var b = e.target.closest('.like'); if (!b) return;
-    YV.toggleLike(b.getAttribute('data-id')); board();
+  $('board').addEventListener('click', async function (e) {
+    var b = e.target.closest('.like'); if (!b || b.disabled) return;
+    b.disabled = true;
+    try {
+      var id = b.getAttribute('data-id'), r = await YV.toggleLike(id);
+      PUB.forEach(function (p) { if (p.id === id) p.likes = r.likes; });
+      board();
+    } catch (err) { showErr(err); b.disabled = false; }
   });
   ['fKey', 'fCat', 'fStage', 'fSort', 'fFrom', 'fTo'].forEach(function (id) { $(id).addEventListener('input', board); $(id).addEventListener('change', board); });
   $('fReset').addEventListener('click', function () {
@@ -274,7 +328,7 @@
     $('fSort').value = 'likes'; board();
   });
 
-  counts();
+  loadPub();
   var h = (location.hash || '').replace('#', '');
   if (h === 'track' || BOARD[h]) go(h);
 })();

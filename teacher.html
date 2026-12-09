@@ -20,24 +20,31 @@
 </header>
 
 <main class="wrap">
+  <div class="note err" id="err" role="alert" hidden></div>
 
   <!-- ログイン -->
   <div id="loginView" hidden>
     <div class="card login">
       <h2>審査用ログイン</h2>
-      <p class="lead">役職を選んでパスワードを入力してください。</p>
       <form id="loginForm">
-        <label for="role">役職</label>
-        <select id="role"></select>
+        <div id="fRole">
+          <p class="lead">役職を選んでパスワードを入力してください。</p>
+          <label for="role">役職</label>
+          <select id="role"></select>
+        </div>
+        <div id="fMail" hidden>
+          <p class="lead">配布されたメールアドレスとパスワードでログインしてください。</p>
+          <label for="mail">メールアドレス</label>
+          <input type="text" id="mail" inputmode="email" autocomplete="username" autocapitalize="off">
+        </div>
         <label for="pw">パスワード</label>
         <input type="password" id="pw" autocomplete="current-password">
         <div id="loginErr" style="color:var(--red);font-size:13px;min-height:22px;margin-top:6px"></div>
-        <button class="btn block" type="submit">ログイン</button>
+        <button class="btn block" type="submit" id="loginBtn">ログイン</button>
       </form>
-      <div class="note">
-        試作版の仮パスワード(app.js で変更できます):<br>
-        生徒会 <b>seito1234</b> / 教頭 <b>kyoto1234</b> / 校長 <b>kocho1234</b> / 教育委員会 <b>iinkai1234</b> / 管理者 <b>admin1234</b><br>
-        本番では必ず正式な認証に置き換えてください。
+      <div class="note" id="demoPw" hidden>
+        🧪 デモモード用の仮パスワード:<br>
+        生徒会 <b>seito1234</b> / 教頭 <b>kyoto1234</b> / 校長 <b>kocho1234</b> / 教育委員会 <b>iinkai1234</b> / 管理者 <b>admin1234</b>
       </div>
     </div>
   </div>
@@ -46,19 +53,21 @@
   <div id="adminView" hidden>
     <div class="rolebar">
       <div><small>現在ログイン中の役職</small><b id="roleName"></b></div>
-      <button class="btn small" id="logout" type="button">ログアウト</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn small" id="reload" type="button">最新の状態に更新</button>
+        <button class="btn small" id="logout" type="button">ログアウト</button>
+      </div>
     </div>
 
     <div class="stats" id="stats"></div>
 
     <div class="tabs" style="position:static;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden" id="tTabsBox">
       <div class="wrap" style="padding:0">
-        <button class="tab on" data-v="queue" id="tabQueue">承認待ち提案<span class="n" id="nQueue">0</span></button>
+        <button class="tab on" data-v="queue">承認待ち提案<span class="n" id="nQueue">0</span></button>
         <button class="tab" data-v="all">全件の進行状況</button>
       </div>
     </div>
 
-    <!-- 全件の絞り込み -->
     <div class="card" id="allFilters" hidden>
       <div class="filters">
         <div><label for="tKey">キーワード</label><input type="search" id="tKey"></div>
@@ -69,9 +78,11 @@
       </div>
       <div class="toolbar" id="adminTools" hidden>
         <button class="btn ghost small" id="csv" type="button">CSVで書き出す</button>
-        <button class="btn ghost small" id="addSample" type="button">サンプルを追加</button>
-        <button class="btn ghost small" id="rmSample" type="button">サンプルを削除</button>
-        <button class="btn danger small" id="clearAll" type="button">全データを削除</button>
+        <span id="demoTools" hidden>
+          <button class="btn ghost small" id="addSample" type="button">サンプルを追加</button>
+          <button class="btn ghost small" id="rmSample" type="button">サンプルを削除</button>
+          <button class="btn danger small" id="clearAll" type="button">全データを削除</button>
+        </span>
       </div>
     </div>
 
@@ -80,49 +91,72 @@
 </main>
 
 <footer class="wrap">
-  <p>※試作版です。データはこのブラウザ内にのみ保存されるため、生徒の投稿を先生のPCで見ることはまだできません。実運用にはサーバー保存と教員認証が必要です。</p>
+  <p>審査画面には生徒の意見が表示されます。画面の共有・スクリーンショットの取り扱いにご注意ください。離席するときはログアウトしてください。</p>
 </footer>
 
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="app.js"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var esc = YV.esc, tab = 'queue';
+  var esc = YV.esc, tab = 'queue', DATA = [], cur = '';
+
+  function showErr(e) {
+    var m = (e && e.message) ? e.message : '';
+    $('err').textContent = '⚠ 処理できませんでした。' + (m ? '(' + m + ')' : '') + ' 通信状況を確認して、もう一度お試しください。';
+    $('err').hidden = false;
+  }
+  function clearErr() { $('err').hidden = true; }
+  if (YV.configError) { $('err').textContent = '⚠ ' + YV.configError; $('err').hidden = false; }
 
   YV.ROLES.forEach(function (r) { $('role').insertAdjacentHTML('beforeend', '<option>' + r + '</option>'); });
+  $('fRole').hidden = YV.remote; $('fMail').hidden = !YV.remote; $('demoPw').hidden = YV.remote;
 
-  function isAdmin() { return YV.role() === YV.ADMIN; }
+  function isAdmin() { return cur === YV.ADMIN; }
 
-  function show() {
-    var r = YV.role();
-    $('loginView').hidden = !!r; $('adminView').hidden = !r;
-    if (!r) return;
-    $('roleName').textContent = YV.TITLES[r];
+  async function show() {
+    try { cur = await YV.init(); } catch (e) { cur = ''; showErr(e); }
+    $('loginView').hidden = !!cur; $('adminView').hidden = !cur;
+    if (!cur) return;
+    $('roleName').textContent = YV.TITLES[cur] || cur;
     $('tTabsBox').hidden = isAdmin();
+    $('adminTools').hidden = !isAdmin();
+    $('demoTools').hidden = YV.remote;
     tab = isAdmin() ? 'all' : 'queue';
+    await reload();
+  }
+  async function reload() {
+    try { DATA = await YV.staffList(); clearErr(); } catch (e) { showErr(e); }
     render();
   }
 
-  $('loginForm').addEventListener('submit', function (e) {
+  $('loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    if (YV.login($('role').value, $('pw').value)) { $('pw').value = ''; $('loginErr').textContent = ''; show(); }
-    else $('loginErr').textContent = 'パスワードが違います。';
+    var btn = $('loginBtn'); btn.disabled = true; $('loginErr').textContent = '';
+    try {
+      var id = YV.remote ? $('mail').value.trim() : $('role').value;
+      if (await YV.login(id, $('pw').value)) { $('pw').value = ''; await show(); }
+      else $('loginErr').textContent = YV.remote ? 'メールアドレスかパスワードが違うか、審査用の権限がありません。' : 'パスワードが違います。';
+    } catch (err) { $('loginErr').textContent = '通信に失敗しました。もう一度お試しください。'; }
+    finally { btn.disabled = false; }
   });
-  $('logout').addEventListener('click', function () { YV.logout(); show(); });
+  $('logout').addEventListener('click', async function () { try { await YV.logout(); } catch (e) {} DATA = []; await show(); });
+  $('reload').addEventListener('click', reload);
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-v]'); if (!t) return;
     tab = t.getAttribute('data-v'); render();
   });
 
-  function queue() { var r = YV.role(); return YV.all().filter(function (p) { return p.result === 'pending' && YV.ROUTE[p.stage] === r; }); }
+  function queue() { return DATA.filter(function (p) { return p.result === 'pending' && YV.ROUTE[p.stage] === cur; }); }
 
   function stats() {
-    var l = YV.all(), q = queue().length;
+    var l = DATA, q = queue().length;
     var n = function (k) { return l.filter(function (p) { return p.result === k; }).length; };
     var cell = function (v, t, c) { return '<div class="stat"><b' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</b><span>' + t + '</span></div>'; };
     var h = '';
-    if (!isAdmin()) h += cell(q, '「' + YV.role() + '」の承認待ち', 'var(--red)');
+    if (!isAdmin()) h += cell(q, '「' + cur + '」の承認待ち', 'var(--red)');
     h += cell(l.length, '総投稿数') + cell(n('pending'), '審議中', 'var(--brand)') + cell(n('approved'), '成立', 'var(--green)') + cell(n('rejected'), '不成立', 'var(--red)');
     if (isAdmin()) h += cell(l.filter(function (p) { return p.publicConsent && !p.pubOk; }).length, '公開待ち', 'var(--amber)');
     $('stats').innerHTML = h;
@@ -130,12 +164,12 @@
   }
 
   function card(p) {
-    var role = YV.role(), admin = isAdmin(), canAct = !admin && p.result === 'pending' && YV.ROUTE[p.stage] === role;
+    var admin = isAdmin(), canAct = !admin && p.result === 'pending' && YV.ROUTE[p.stage] === cur;
     var who = admin ? ([p.grade, p.cls && p.cls + '組', p.num && p.num + '番', p.name].filter(Boolean).join(' ') || '匿名') : (p.grade || '匿名(学年も未回答)');
     var pubChip = YV.isPublic(p) ? '<span class="chip pub">公開中</span>' : (p.publicConsent ? '<span class="chip wait">公開待ち</span>' : '<span class="chip">非公開</span>');
     var h = '<article class="tpost' + (canAct ? ' mine' : '') + '" data-id="' + p.id + '">' +
       '<div class="meta" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--sub)">' +
-      '<span class="chip">' + esc(p.category) + '</span><span style="font-family:ui-monospace,monospace">' + esc(p.no) + '</span>' + pubChip +
+      '<span class="chip">' + esc(p.category) + '</span><span style="font-family:ui-monospace,monospace">No.' + esc(p.no) + '</span>' + pubChip +
       (p.sample ? '<span class="chip sample">サンプル</span>' : '') +
       '<span style="margin-left:auto">♥ ' + (p.likes || 0) + ' ／ 提出 ' + YV.date(p.createdAt) + '</span></div>' +
       '<h3 style="margin:8px 0 4px">' + esc(p.subject) + '</h3><div style="margin-bottom:6px">' + YV.badge(p) + '</div>' +
@@ -145,13 +179,13 @@
 
     if (canAct) {
       h += '<div class="review"><label style="margin-top:0">不成立とする場合の理由<span class="opt">(承認時は空欄でもOK。不成立理由は生徒に公開されます)</span></label>' +
-        '<textarea class="f-text" placeholder="不成立にする場合は具体的な理由を記入してください…"></textarea>' +
+        '<textarea class="f-text" maxlength="1000" placeholder="不成立にする場合は具体的な理由を記入してください…"></textarea>' +
         '<div class="two"><button class="btn green f-ok" type="button">✓ 承認して次へ進む</button><button class="btn red f-ng" type="button">✕ 不成立(返送)にする</button></div></div>';
     }
     if (canAct || admin) {
       h += '<details class="pubedit"><summary>公開用の文章を編集する(個人情報・特定できる表現を消してください)</summary>' +
-        '<label>公開用のタイトル</label><input type="text" class="f-psub" value="' + esc(p.publicSubject) + '">' +
-        '<label>公開用の本文</label><textarea class="f-pbody">' + esc(p.publicBody) + '</textarea>' +
+        '<label>公開用のタイトル</label><input type="text" class="f-psub" maxlength="60" value="' + esc(p.publicSubject) + '">' +
+        '<label>公開用の本文</label><textarea class="f-pbody" maxlength="2000">' + esc(p.publicBody) + '</textarea>' +
         '<label class="check" style="margin-top:12px"><input type="checkbox" class="f-pub"' + (p.pubOk ? ' checked' : '') + (p.publicConsent ? '' : ' disabled') + '>' +
         '<span>この内容で公開ページに掲載する(確認済み)' + (p.publicConsent ? '' : '<small>投稿者の公開許可がないため掲載できません。</small>') + '</span></label>' +
         '<div style="margin-top:12px"><button class="btn small f-save" type="button">公開設定を保存</button><span class="saved">保存しました</span>' +
@@ -164,54 +198,60 @@
     stats();
     Array.prototype.forEach.call(document.querySelectorAll('#tTabsBox .tab'), function (t) { t.classList.toggle('on', t.getAttribute('data-v') === tab); });
     $('allFilters').hidden = (tab !== 'all');
-    $('adminTools').hidden = !isAdmin();
     var list;
     if (tab === 'queue') {
       list = queue().sort(function (a, b) { return new Date(a.createdAt) - new Date(b.createdAt); });
-      $('list').innerHTML = list.length ? list.map(card).join('') : '<div class="card empty">✓ 現在「' + esc(YV.role()) + '」の確認待ち意見はありません。</div>';
+      $('list').innerHTML = list.length ? list.map(card).join('') : '<div class="card empty">✓ 現在「' + esc(cur) + '」の確認待ち意見はありません。</div>';
       return;
     }
     var key = $('tKey').value.trim().toLowerCase(), res = $('tRes').value, pub = $('tPub').value;
-    list = YV.all().filter(function (p) {
+    list = DATA.filter(function (p) {
       if (res && p.result !== res) return false;
       if (pub === 'wait' && !(p.publicConsent && !p.pubOk)) return false;
       if (pub === 'on' && !YV.isPublic(p)) return false;
-      if (pub === 'off' && (p.publicConsent && p.pubOk)) return false;
+      if (pub === 'off' && YV.isPublic(p)) return false;
       if (key && (p.subject + ' ' + p.body + ' ' + p.no + (isAdmin() ? p.name : '')).toLowerCase().indexOf(key) < 0) return false;
       return true;
     }).sort(function (a, b) { return new Date(b.createdAt) - new Date(a.createdAt); });
     $('list').innerHTML = list.length ? list.map(card).join('') : '<div class="card empty">該当する投稿はありません。</div>';
   }
 
-  $('list').addEventListener('click', function (e) {
-    var art = e.target.closest('.tpost'); if (!art) return;
-    var id = art.getAttribute('data-id'), c = e.target.classList;
-    if (c.contains('f-ok') || c.contains('f-ng')) {
-      var r = YV.review(id, YV.role(), c.contains('f-ok') ? 'approve' : 'reject', art.querySelector('.f-text').value);
-      if (!r.ok) { alert(r.msg); return; }
-      render();
-    }
-    if (c.contains('f-save')) {
-      var cb = art.querySelector('.f-pub');
-      YV.update(id, { publicSubject: art.querySelector('.f-psub').value.trim(), publicBody: art.querySelector('.f-pbody').value.trim(), pubOk: !cb.disabled && cb.checked });
-      stats();
-      var s = art.querySelector('.saved'); s.classList.add('on'); setTimeout(function () { s.classList.remove('on'); }, 1600);
-    }
-    if (c.contains('f-del') && confirm('この投稿を完全に削除します。よろしいですか?')) { YV.remove(id); render(); }
+  $('list').addEventListener('click', async function (e) {
+    var art = e.target.closest('.tpost'), btn = e.target.closest('button'); if (!art || !btn || btn.disabled) return;
+    var id = art.getAttribute('data-id'), c = btn.classList;
+    btn.disabled = true;
+    try {
+      if (c.contains('f-ok') || c.contains('f-ng')) {
+        var r = await YV.review(id, c.contains('f-ok') ? 'approve' : 'reject', art.querySelector('.f-text').value);
+        if (!r.ok) { alert(r.msg); btn.disabled = false; return; }
+        await reload();
+      } else if (c.contains('f-save')) {
+        var cb = art.querySelector('.f-pub'), sub = art.querySelector('.f-psub').value.trim(), bd = art.querySelector('.f-pbody').value.trim(), ok = !cb.disabled && cb.checked;
+        await YV.setPublic(id, sub, bd, ok);
+        DATA.forEach(function (p) { if (p.id === id) { p.publicSubject = sub; p.publicBody = bd; p.pubOk = ok; } });
+        stats(); clearErr();
+        var s = art.querySelector('.saved'); s.classList.add('on'); setTimeout(function () { s.classList.remove('on'); }, 1600);
+        btn.disabled = false;
+      } else if (c.contains('f-del')) {
+        if (confirm('この投稿を完全に削除します。よろしいですか?')) { await YV.remove(id); await reload(); } else btn.disabled = false;
+      } else btn.disabled = false;
+    } catch (err) { showErr(err); btn.disabled = false; }
   });
 
   ['tKey', 'tRes', 'tPub'].forEach(function (id) { $(id).addEventListener('input', render); $(id).addEventListener('change', render); });
-  $('addSample').addEventListener('click', function () { YV.addSamples(); render(); });
-  $('rmSample').addEventListener('click', function () { YV.removeSamples(); render(); });
-  $('clearAll').addEventListener('click', function () { if (confirm('全ての投稿を削除します。元に戻せません。よろしいですか?')) { YV.clearAll(); render(); } });
+  $('addSample').addEventListener('click', async function () { await YV.addSamples(); await reload(); });
+  $('rmSample').addEventListener('click', async function () { await YV.removeSamples(); await reload(); });
+  $('clearAll').addEventListener('click', async function () { if (confirm('全ての投稿を削除します。元に戻せません。よろしいですか?')) { await YV.clearAll(); await reload(); } });
 
   $('csv').addEventListener('click', function () {
     var rows = [['受付番号', '受付日', '分野', 'タイトル', '内容', '学年', 'クラス', '出席番号', '氏名', '公開許可', '公開中', '審議状況', 'いいね', 'コメント履歴']];
-    YV.all().forEach(function (p) {
+    DATA.forEach(function (p) {
       rows.push([p.no, YV.date(p.createdAt), p.category, p.subject, p.body, p.grade, p.cls, p.num, p.name, p.publicConsent ? 'あり' : 'なし', YV.isPublic(p) ? '公開中' : '', YV.statusText(p), p.likes || 0,
         p.comments.map(function (c) { return c.role + ':' + (c.text || '承認'); }).join(' / ')]);
     });
-    var csv = '﻿' + rows.map(function (r) { return r.map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    var csv = '﻿' + rows.map(function (r) { return r.map(function (v) {
+      v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;   // 表計算ソフトの数式として実行されないようにする
+      return '"' + v.replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'yourvoice.csv'; a.click();
   });
