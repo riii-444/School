@@ -105,7 +105,7 @@
   <!-- 追跡 -->
   <section id="v-track" hidden>
     <div class="card">
-      <h2><span class="heading-ic" data-ic="pin"></span>お届け状況(進み具合)を確認する</h2>
+      <h2><span class="heading-ic" data-ic="pin"></span>パスワードで進行ルート・現在地を確認する</h2>
       <p class="lead">意見を送るときに決めた <b>パスワード</b> を入力してください。受付番号の入力は要りません。</p>
       <form id="checkForm">
         <label for="cPw">パスワード</label>
@@ -145,8 +145,8 @@
   <p><b>デジタル学校意見箱</b></p><p>投稿は先生方が確認します。いじめや緊急の相談は、この目安箱ではなく、直接先生や相談窓口に伝えてください。</p>
 </footer>
 
-<script src="config.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -275,7 +275,7 @@
     e.preventDefault();
     try {
       var p = await YV.track($('cPw').value);
-      $('checkResult').innerHTML = p ? '<h3 style="margin:18px 0 0;font-size:15px;display:flex;gap:6px;align-items:center">' + YV.icon('truck') + 'この意見のお届け状況</h3><div class="posts" style="margin-top:8px">' + trackCard(p) + '</div>'
+      $('checkResult').innerHTML = p ? '<h3 style="margin:18px 0 0;font-size:15px;display:flex;gap:6px;align-items:center">' + YV.icon('truck') + 'あなたの意見の配送状況</h3><div class="posts" style="margin-top:8px">' + trackCard(p) + '</div>'
         : '<div class="note" style="background:#fff1f1;border-color:#f3b4b4">そのパスワードの意見は見つかりませんでした。入力をご確認ください(大文字・小文字は区別しません)。</div>';
     } catch (err) { showErr(err); }
   });

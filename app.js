@@ -115,9 +115,8 @@
     var n = ROUTE.length, rej = p.result === 'rejected', ok = p.result === 'approved';
     var pct = ok ? 100 : Math.round(p.stage / (n - 1) * 100);
     var h = '<div class="route' + (small ? ' small' : '') + '">' +
-      '<div class="ctitle">' + icon('truck') + '進行ルート・現在地</div>' +
-      '<div class="truckline' + (rej ? ' ng' : '') + (ok ? ' done' : '') + '"><div class="rail"><div class="fill" style="width:' + pct + '%"></div>' +
-      '<span class="truck" style="left:' + pct + '%">' + icon(rej ? 'x' : 'truck') + '</span></div></div><div class="steps">';
+      '<div class="ctitle">' + icon('truck') + '進行ルート・現在地:</div>' +
+      '<div class="steps">';
     ROUTE.forEach(function (name, i) {
       var st, label, ic;
       if (ok) { st = 'done'; label = '通過'; ic = 'check'; }
@@ -142,7 +141,7 @@
       rows.push({ at: c.at, who: c.role, text: c.text || (c.action === 'approve' ? '承認しました。(通過)' : ''), kind: c.action === 'reject' ? 'ng' : 'ok' });
     });
     if (rows.length <= 1 && !(p.comments || []).length && !title) { if (!rows.length) return ''; }
-    var h = '<div class="history"><div class="ctitle">' + icon('file') + esc(title || '配送履歴(各審査ステーションの記録・コメント)') + '</div><ol class="tl">';
+    var h = '<div class="history"><div class="ctitle">' + icon('file') + esc(title || '各審査ステーションからの記録・コメント:') + '</div><ol class="tl">';
     rows.forEach(function (r) {
       h += '<li class="' + r.kind + '"><span class="dot"></span><div class="row"><span class="cd">' + date(r.at) + '</span><span class="who">' + esc(r.who) + '</span>' +
         '<span class="ct">' + esc(r.text) + '</span></div></li>';

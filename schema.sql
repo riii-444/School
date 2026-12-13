@@ -183,7 +183,7 @@ begin
   end if;
 
   begin
-    update public.app_counter set n = n + 1 returning n into v_no;
+    update public.app_counter set n = n + 1 where id returning n into v_no;
     insert into public.suggestions(no, pw_hash, subject, category, body, public_subject, public_body, public_consent)
     values (v_no, public._pw_hash(p_password), p_subject, p_category, p_body,
             p_subject, p_body, coalesce(p_consent, false))
