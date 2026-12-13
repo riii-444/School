@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>接続チェック | デジタル学校意見箱</title>
+<style>
+body{font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:#f6f7fb;color:#1d2233;margin:0;line-height:1.7}
+main{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:20px} .card{background:#fff;border:1px solid #e3e6ef;border-radius:12px;padding:16px 18px;margin:14px 0}
+.ok{color:#0c7a47;font-weight:700}.ng{color:#cf1a3a;font-weight:700}.warn{color:#b45309;font-weight:700}
+code,pre{background:#f1f2f8;border-radius:6px;padding:2px 6px;font-size:13px;word-break:break-all;white-space:pre-wrap}
+pre{padding:10px 12px;margin:6px 0 0}
+button{font:inherit;font-weight:700;background:#4a35c9;color:#fff;border:0;border-radius:10px;padding:12px 22px;cursor:pointer}
+small{color:#667085}
+</style>
+</head>
+<body>
+<main>
+  <h1>🔧 接続チェック</h1>
+  <p>Supabase につながっているかを調べます。下のボタンを押して、<b>出た結果の画面を、そのままスクリーンショットして</b>教えてください(キーそのものは表示しません)。</p>
+  <button id="go" type="button">チェックを始める</button>
+  <div id="out"></div>
+</main>
+
+<script src="config.js?v=4"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var out = $('out');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function card(title, cls, text, detail) {
+    out.insertAdjacentHTML('beforeend', '<div class="card"><b>' + title + '</b><br><span class="' + cls + '">' + text + '</span>' + (detail ? '<pre>' + esc(detail) + '</pre>' : '') + '</div>');
+  }
+  async function call(label, method, path, headers, body) {
+    try {
+      var r = await fetch(BASE + path, { method: method, headers: headers, body: body });
+      var t = await r.text();
+      return { status: r.status, text: t.slice(0, 300) };
+    } catch (e) { return { status: 0, text: String(e && e.message || e) }; }
+  }
+  var BASE = '';
+  $('go').addEventListener('click', async function () {
+    out.innerHTML = '';
+    var cfg = window.YV_CONFIG || {}, url = String(cfg.supabaseUrl || '').trim(), key = String(cfg.supabaseAnonKey || '').trim();
+
+    // 1. 設定
+    var urlOk = false;
+    if (!url) card('① config.js の URL', 'ng', '✕ 空です', 'supabaseUrl が入っていません(デモモードのままです)');
+    else {
+      try {
+        var u = new URL(url);
+        BASE = u.origin;
+        if (u.protocol !== 'https:') card('① config.js の URL', 'ng', '✕ https:// で始まっていません', url);
+        else if (u.pathname.replace(/\/+$/, '') !== '') card('① config.js の URL', 'ng', '✕ 後ろに余計な部分があります。「https://(英数字).supabase.co」だけにしてください', url);
+        else if (!/\.supabase\.co$/.test(u.hostname)) card('① config.js の URL', 'warn', '△ 「.supabase.co」で終わっていません(独自ドメインなら問題ありません)', url);
+        else { urlOk = true; card('① config.js の URL', 'ok', '✓ 形は正しいです', url); }
+      } catch (e) { card('① config.js の URL', 'ng', '✕ URLとして読めません', url); }
+    }
+    var kind = !key ? '空' : /^sb_publishable_/.test(key) ? 'publishable キー(新形式)' : /^eyJ/.test(key) ? 'anon キー(旧形式・JWT)' : /^sb_secret_/.test(key) ? '⚠ secret キー(絶対に使ってはいけません)' : '不明な形式';
+    if (/^sb_secret_/.test(key)) card('② config.js のキー', 'ng', '✕ ' + kind, '今すぐ config.js から消して、Supabase でこのキーを再発行してください。');
+    else if (!key) card('② config.js のキー', 'ng', '✕ 空です', '');
+    else card('② config.js のキー', /不明/.test(kind) ? 'warn' : 'ok', (/不明/.test(kind) ? '△ ' : '✓ ') + kind, '長さ: ' + key.length + ' 文字(先頭 ' + key.slice(0, 12) + '…)');
+    if (!urlOk || !key) return;
+
+    var json = { 'Content-Type': 'application/json' };
+    // 3. プロジェクトが動いているか
+    var a = await call('', 'GET', '/auth/v1/settings', { apikey: key });
+    card('③ Supabase プロジェクトの応答', a.status === 200 ? 'ok' : 'ng', (a.status === 200 ? '✓ 応答あり' : '✕ 応答が変です') + '(状態 ' + a.status + ')', a.text);
+
+    // 4. 公開一覧の呼び出し(キーだけを送る = 推奨の形)
+    var h1 = Object.assign({ apikey: key }, json);
+    var b = await call('', 'POST', '/rest/v1/rpc/public_suggestions', h1, '{}');
+    var msg = b.status === 200 ? '✓ データベースの関数を呼べました' : '✕ 失敗しました';
+    if (b.status === 404 || /PGRST202|Could not find the function/.test(b.text)) msg += ' → schema.sql がまだ実行されていないようです';
+    else if (/Invalid path/.test(b.text)) msg += ' → URLの形が合っていません';
+    else if (/Invalid API key|No API key|apikey/i.test(b.text) || b.status === 401) msg += ' → キーが合っていないようです';
+    card('④ データベースの呼び出し(キーのみ送信)', b.status === 200 ? 'ok' : 'ng', msg + '(状態 ' + b.status + ')', b.text);
+
+    // 5. 旧ライブラリと同じ送り方(キーを Authorization にも入れる)
+    var h2 = Object.assign({ apikey: key, Authorization: 'Bearer ' + key }, json);
+    var c = await call('', 'POST', '/rest/v1/rpc/public_suggestions', h2, '{}');
+    card('⑤ 参考:キーを Authorization にも入れた場合', c.status === 200 ? 'ok' : 'warn', (c.status === 200 ? '✓ 通りました' : '△ 通りません') + '(状態 ' + c.status + ')', c.text);
+
+    out.insertAdjacentHTML('beforeend', '<p><small>③と④がどちらも ✓ なら、つながっています。</small></p>');
+  });
+})();
+</script>
+</body>
+</html>

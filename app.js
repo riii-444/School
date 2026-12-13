@@ -1,13 +1,23 @@
-/* YOUR VOICE 共通データ層
+/* デジタル学校意見箱 共通データ層
    ・config.js に Supabase の情報があれば「共有モード」(全端末で共有される)
    ・空なら「デモモード」(そのブラウザの中だけに保存される)
    どちらも同じ関数で使えるようにしてあります。 */
 (function () {
   var CFG = window.YV_CONFIG || {};
-  var CONFIGURED = !!(CFG.supabaseUrl && CFG.supabaseAnonKey);
-  var HAS_LIB = !!(window.supabase && window.supabase.createClient);
-  var REMOTE = CONFIGURED && HAS_LIB;
-  var CONFIG_ERROR = (CONFIGURED && !HAS_LIB) ? '通信ライブラリを読み込めませんでした。ネットワークを確認して、ページを再読み込みしてください。' : '';
+  var CONFIGURED = !!(String(CFG.supabaseUrl || '').trim() && String(CFG.supabaseAnonKey || '').trim());
+  var REMOTE = CONFIGURED;
+  var BASE = '', KEY = '', CONFIG_ERROR = '';
+  if (CONFIGURED) {
+    KEY = String(CFG.supabaseAnonKey).trim();
+    try {
+      var u = new URL(String(CFG.supabaseUrl).trim());
+      if (u.protocol !== 'https:') throw new Error('not https');
+      if (u.pathname.replace(/\/+$/, '') !== '') CONFIG_ERROR = 'config.js の supabaseUrl に余計な部分があります。「https://(英数字).supabase.co」だけにしてください。';
+      BASE = u.origin;
+    } catch (e) {
+      CONFIG_ERROR = 'config.js の supabaseUrl が正しい形ではありません。「https://(英数字).supabase.co」の形にしてください。';
+    }
+  }
 
   var ROUTE = ['生徒会', '教頭', '校長', '教育委員会'];
   var ADMIN = '管理者';
@@ -58,6 +68,37 @@
       .filter(function (x) { return x.s >= 0.25; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3).map(function (x) { return x.p; });
   }
 
+  /* ---------- アイコン(線画のSVG) ---------- */
+  var IC = {
+    truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+    route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+    pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    postbox: '<rect x="4" y="4" width="16" height="7" rx="1.5"/><path d="M7.5 7.5h9"/><path d="M6 11v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/><path d="M10.5 15h3"/>',
+    mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    checksq: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>',
+    checkcircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    xcircle: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+    inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>',
+    chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'
+  };
+  function icon(name) {
+    return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || '') + '</svg>';
+  }
+  function paintIcons(root) {
+    if (typeof document === 'undefined') return;
+    Array.prototype.forEach.call((root || document).querySelectorAll('[data-ic]'), function (el) { if (!el.firstChild) el.innerHTML = icon(el.getAttribute('data-ic')); });
+  }
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', function () { paintIcons(); });
+
   /* ---------- 表示用の部品 ---------- */
   function statusText(p) {
     if (p.result === 'approved') return '成立';
@@ -66,35 +107,47 @@
   }
   function badge(p) {
     var c = p.result === 'approved' ? 'ok' : p.result === 'rejected' ? 'ng' : 'now';
-    return '<span class="badge ' + c + '">' + esc(statusText(p)) + '</span>';
+    var ic = p.result === 'approved' ? 'check' : p.result === 'rejected' ? 'x' : 'mail';
+    return '<span class="badge ' + c + '">' + icon(ic) + esc(statusText(p)) + '</span>';
   }
+  // 荷物追跡のような「進行ルート・現在地」(トラックが現在地まで進む)
   function routeHtml(p, small) {
-    var h = '<div class="route' + (small ? ' small' : '') + '">';
+    var n = ROUTE.length, rej = p.result === 'rejected', ok = p.result === 'approved';
+    var pct = ok ? 100 : Math.round(p.stage / (n - 1) * 100);
+    var h = '<div class="route' + (small ? ' small' : '') + '">' +
+      '<div class="ctitle">' + icon('truck') + '進行ルート・現在地</div>' +
+      '<div class="truckline' + (rej ? ' ng' : '') + (ok ? ' done' : '') + '"><div class="rail"><div class="fill" style="width:' + pct + '%"></div>' +
+      '<span class="truck" style="left:' + pct + '%">' + icon(rej ? 'x' : 'truck') + '</span></div></div><div class="steps">';
     ROUTE.forEach(function (name, i) {
-      var st, label, mark;
-      if (p.result === 'approved') { st = 'done'; label = '通過'; mark = '✓'; }
-      else if (p.result === 'rejected') {
-        if (i < p.stage) { st = 'done'; label = '通過'; mark = '✓'; }
-        else if (i === p.stage) { st = 'ng'; label = '不成立'; mark = '✕'; }
-        else { st = 'wait'; label = '未到達'; mark = '–'; }
+      var st, label, ic;
+      if (ok) { st = 'done'; label = '通過'; ic = 'check'; }
+      else if (rej) {
+        if (i < p.stage) { st = 'done'; label = '通過'; ic = 'check'; }
+        else if (i === p.stage) { st = 'ng'; label = '不成立'; ic = 'x'; }
+        else { st = 'wait'; label = '未到達'; ic = 'box'; }
       } else {
-        if (i < p.stage) { st = 'done'; label = '通過'; mark = '✓'; }
-        else if (i === p.stage) { st = 'now'; label = '審査中'; mark = '●'; }
-        else { st = 'wait'; label = '未到達'; mark = '–'; }
+        if (i < p.stage) { st = 'done'; label = '通過'; ic = 'check'; }
+        else if (i === p.stage) { st = 'now'; label = '審議中'; ic = 'postbox'; }
+        else { st = 'wait'; label = '未到達'; ic = 'box'; }
       }
-      h += '<div class="step ' + st + '"><span class="mark">' + mark + '</span><small>STEP ' + (i + 1) + '</small><b>' + esc(name) + '</b><em>' + label + '</em></div>';
+      h += '<div class="step ' + st + '"><span class="mark">' + icon(ic) + '</span><small>STEP ' + (i + 1) + '</small><b>' + esc(name) + '</b><em>' + label + '</em></div>';
     });
-    return h + '</div>';
+    return h + '</div></div>';
   }
+  // 配送履歴(受付と、各審査ステーションの記録・コメントを時系列で)
   function commentsHtml(p, title) {
-    if (!p.comments || !p.comments.length) return '';
-    var h = '<div class="comments"><div class="ctitle">' + esc(title || '各審査ステーションからの記録・コメント') + '</div>';
-    p.comments.forEach(function (c) {
-      var txt = c.text || (c.action === 'approve' ? '承認しました。' : '');
-      h += '<div class="comment ' + (c.action === 'reject' ? 'ng' : '') + '"><span class="who">' + esc(c.role) + '</span><span class="ct">' + esc(txt) +
-        '</span><span class="cd">' + date(c.at) + '</span></div>';
+    var rows = [];
+    if (p.createdAt) rows.push({ at: p.createdAt, who: '受付', text: 'ポストに投函されました。', kind: 'recv' });
+    (p.comments || []).forEach(function (c) {
+      rows.push({ at: c.at, who: c.role, text: c.text || (c.action === 'approve' ? '承認しました。(通過)' : ''), kind: c.action === 'reject' ? 'ng' : 'ok' });
     });
-    return h + '</div>';
+    if (rows.length <= 1 && !(p.comments || []).length && !title) { if (!rows.length) return ''; }
+    var h = '<div class="history"><div class="ctitle">' + icon('file') + esc(title || '配送履歴(各審査ステーションの記録・コメント)') + '</div><ol class="tl">';
+    rows.forEach(function (r) {
+      h += '<li class="' + r.kind + '"><span class="dot"></span><div class="row"><span class="cd">' + date(r.at) + '</span><span class="who">' + esc(r.who) + '</span>' +
+        '<span class="ct">' + esc(r.text) + '</span></div></li>';
+    });
+    return h + '</ol></div>';
   }
 
   /* =====================================================================
@@ -208,10 +261,42 @@
      ===================================================================== */
   var REMOTEAPI = (function () {
     if (!REMOTE) return null;
-    var sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
-    var cur = '';
-    function rpc(fn, args) {
-      return sb.rpc(fn, args || {}).then(function (r) { if (r.error) { var e = new Error(r.error.message || '通信エラー'); e.cause = r.error; throw e; } return r.data; });
+    var SKEY = 'yv_sb_session', IS_JWT = /^eyJ/.test(KEY), cur = '';
+
+    function getSess() { try { return JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (e) { return null; } }
+    function setSess(s) { try { if (s) sessionStorage.setItem(SKEY, JSON.stringify(s)); else sessionStorage.removeItem(SKEY); } catch (e) {} }
+    function store(j) {
+      setSess({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Math.floor(Date.now() / 1000) + (j.expires_in || 3600) });
+    }
+    // 通信(ライブラリを使わず fetch だけで行う)
+    function http(path, opts) {
+      return fetch(BASE + path, opts).then(function (r) {
+        return r.text().then(function (t) {
+          var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+          return { status: r.status, ok: r.ok, json: j, text: t };
+        });
+      }, function () { throw new Error('サーバーに接続できません。ネットワークと config.js のURLを確認してください。'); });
+    }
+    function errMsg(r) {
+      var j = r.json || {};
+      return j.message || j.msg || j.error_description || j.error || ('通信エラー(' + r.status + ')');
+    }
+    // 有効なログイン用トークンを返す(期限が近ければ更新。なければ空)
+    async function token() {
+      var s = getSess(); if (!s) return '';
+      if (s.expires_at - Date.now() / 1000 > 60) return s.access_token;
+      var r = await http('/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: s.refresh_token }) });
+      if (!r.ok) { setSess(null); cur = ''; return ''; }
+      store(r.json); return r.json.access_token;
+    }
+    async function rpc(fn, args) {
+      var h = { apikey: KEY, 'Content-Type': 'application/json' }, t = await token();
+      if (t) h.Authorization = 'Bearer ' + t;
+      else if (IS_JWT) h.Authorization = 'Bearer ' + KEY;       // 旧形式(eyJ…)のキーのときだけ
+      var r = await http('/rest/v1/rpc/' + fn, { method: 'POST', headers: h, body: JSON.stringify(args || {}) });
+      if (!r.ok) { var e = new Error(errMsg(r)); e.status = r.status; throw e; }
+      return r.json;
     }
     function norm(r) {
       return {
@@ -222,6 +307,11 @@
         comments: (r.comments || []).map(function (c) { return { role: c.role, action: c.action, text: c.text, at: c.at }; }),
         grade: r.grade || '', cls: r.cls || '', num: r.num || '', name: r.name || ''
       };
+    }
+    async function signOut() {
+      var t = await token().catch(function () { return ''; });
+      setSess(null); cur = '';
+      if (t) { try { await http('/auth/v1/logout', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + t } }); } catch (e) {} }
     }
     return {
       submit: function (d) {
@@ -239,23 +329,26 @@
       },
       publicList: function () { return rpc('public_suggestions').then(function (a) { return (a || []).map(norm); }); },
       toggleLike: function (id) { return rpc('toggle_like', { p_id: id, p_client: clientId() }).then(function (r) { setLiked(id, r.on); return r; }); },
-      init: function () {
-        return sb.auth.getSession().then(function (r) {
-          if (!r.data || !r.data.session) { cur = ''; return ''; }
-          return rpc('staff_role').then(function (role) { cur = role || ''; return cur; }, function () { cur = ''; return ''; });
-        });
+      init: async function () {
+        if (!getSess()) { cur = ''; return ''; }
+        var t = await token(); if (!t) return '';
+        try { cur = (await rpc('staff_role')) || ''; } catch (e) { cur = ''; }
+        return cur;
       },
-      login: function (email, pw) {
-        return sb.auth.signInWithPassword({ email: email, password: pw }).then(function (r) {
-          if (r.error) return false;
-          return rpc('staff_role').then(function (role) {
-            if (!role) { return sb.auth.signOut().then(function () { return false; }); }
-            cur = role; return true;
-          });
-        });
+      login: async function (email, pw) {
+        var r = await http('/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, password: pw }) });
+        if (!r.ok) {
+          if (r.status === 400 || r.status === 401 || r.status === 422) return false;      // メールかパスワードの間違い
+          throw new Error(errMsg(r));
+        }
+        store(r.json);
+        var role = await rpc('staff_role');
+        if (!role) { await signOut(); return false; }
+        cur = role; return true;
       },
       role: function () { return cur; },
-      logout: function () { cur = ''; return sb.auth.signOut(); },
+      logout: function () { return signOut(); },
       staffList: function () { return rpc('staff_suggestions').then(function (a) { return (a || []).map(norm); }); },
       review: function (id, action, text) {
         return rpc('review_suggestion', { p_id: id, p_action: action, p_text: text || '' }).then(function () { return { ok: true }; },
@@ -296,6 +389,6 @@
     removeSamples: function () { return LOCAL.removeSamples(); },
     clearAll: function () { return LOCAL.clearAll(); },
     // 表示
-    esc: esc, date: date, isPublic: isPublic, statusText: statusText, badge: badge, routeHtml: routeHtml, commentsHtml: commentsHtml
+    esc: esc, date: date, isPublic: isPublic, statusText: statusText, badge: badge, routeHtml: routeHtml, commentsHtml: commentsHtml, icon: icon, paintIcons: paintIcons
   };
 })();

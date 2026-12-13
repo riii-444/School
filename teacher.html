@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>審査管理 | YOUR VOICE</title>
+<title>審査管理 | デジタル学校意見箱</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,8 +12,8 @@
 <header class="head">
   <div class="wrap">
     <a class="brand" href="teacher.html">
-      <span class="postbox"><i></i></span>
-      <span><b>YOUR VOICE ─ 審査管理</b><small>生徒会・教頭・校長・教育委員会 用</small></span>
+      <span class="postbox" data-ic="postbox"></span>
+      <span><b>デジタル学校意見箱 ─ 審査管理</b><small>生徒会・教頭・校長・教育委員会 用</small></span>
     </a>
     <div class="links"><a href="index.html">生徒用ページへ</a></div>
   </div>
@@ -25,7 +25,7 @@
   <!-- ログイン -->
   <div id="loginView" hidden>
     <div class="card login">
-      <h2>審査用ログイン</h2>
+      <h2><span class="heading-ic" data-ic="shield"></span>審査用ログイン</h2>
       <form id="loginForm">
         <div id="fRole">
           <p class="lead">役職を選んでパスワードを入力してください。</p>
@@ -94,9 +94,8 @@
   <p>審査画面には生徒の意見が表示されます。画面の共有・スクリーンショットの取り扱いにご注意ください。離席するときはログアウトしてください。</p>
 </footer>
 
-<script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=4"></script>
+<script src="app.js?v=4"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -138,7 +137,7 @@
       var id = YV.remote ? $('mail').value.trim() : $('role').value;
       if (await YV.login(id, $('pw').value)) { $('pw').value = ''; await show(); }
       else $('loginErr').textContent = YV.remote ? 'メールアドレスかパスワードが違うか、審査用の権限がありません。' : 'パスワードが違います。';
-    } catch (err) { $('loginErr').textContent = '通信に失敗しました。もう一度お試しください。'; }
+    } catch (err) { $('loginErr').textContent = '通信に失敗しました。(' + (err && err.message ? err.message : '') + ')'; }
     finally { btn.disabled = false; }
   });
   $('logout').addEventListener('click', async function () { try { await YV.logout(); } catch (e) {} DATA = []; await show(); });
@@ -180,7 +179,7 @@
     if (canAct) {
       h += '<div class="review"><label style="margin-top:0">不成立とする場合の理由<span class="opt">(承認時は空欄でもOK。不成立理由は生徒に公開されます)</span></label>' +
         '<textarea class="f-text" maxlength="1000" placeholder="不成立にする場合は具体的な理由を記入してください…"></textarea>' +
-        '<div class="two"><button class="btn green f-ok" type="button">✓ 承認して次へ進む</button><button class="btn red f-ng" type="button">✕ 不成立(返送)にする</button></div></div>';
+        '<div class="two"><button class="btn green f-ok" style="display:inline-flex;align-items:center;justify-content:center;gap:6px" type="button"><span data-ic="check"></span> 承認して次へ進む</button><button class="btn red f-ng" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px;padding:12px" type="button"><span data-ic="x"></span> 不成立(返送)にする</button></div></div>';
     }
     if (canAct || admin) {
       h += '<details class="pubedit"><summary>公開用の文章を編集する(個人情報・特定できる表現を消してください)</summary>' +
@@ -258,6 +257,7 @@
 
   show();
 })();
+  try { new MutationObserver(function () { YV.paintIcons(); }).observe(document.body, { childList: true, subtree: true }); YV.paintIcons(); } catch (e) {}
 </script>
 </body>
 </html>

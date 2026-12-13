@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>YOUR VOICE | 声の架け橋 学校のデジタル目安箱</title>
+<title>デジタル学校意見箱</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,20 +11,20 @@
 <header class="head">
   <div class="wrap">
     <a class="brand" href="index.html">
-      <span class="postbox"><i></i></span>
-      <span><b>YOUR VOICE ─ 声の架け橋</b><small>生徒の声を、学校の未来へ。みんなの提案の「いま」がわかる学校ポータル</small></span>
+      <span class="postbox" data-ic="postbox"></span>
+      <span><b>デジタル学校意見箱</b><small>みんなの提案の「いま」がわかる学校ポータル</small></span>
     </a>
-    <div class="links"><a href="teacher.html">教員用ログイン</a></div>
+    <div class="links"><a href="teacher.html">審査管理(先生・生徒会)</a></div>
   </div>
 </header>
 
 <nav class="tabs">
   <div class="wrap" id="tabs">
-    <button class="tab on" data-view="send">📮 意見を送る</button>
-    <button class="tab" data-view="track">📍 進捗確認</button>
-    <button class="tab" data-view="open">💬 審議中の意見<span class="n" id="nOpen">0</span></button>
-    <button class="tab" data-view="ok">✅ 成立掲示板<span class="n" id="nOk">0</span></button>
-    <button class="tab" data-view="ng">❌ 不成立一覧・理由<span class="n" id="nNg">0</span></button>
+    <button class="tab on" data-view="send"><span data-ic="postbox"></span>意見を送る</button>
+    <button class="tab" data-view="track"><span data-ic="route"></span>進捗確認(お届け状況)</button>
+    <button class="tab" data-view="open"><span data-ic="truck"></span>審議中の意見<span class="n" id="nOpen">0</span></button>
+    <button class="tab" data-view="ok"><span data-ic="checksq"></span>成立掲示板<span class="n" id="nOk">0</span></button>
+    <button class="tab" data-view="ng"><span data-ic="xcircle"></span>不成立一覧・理由<span class="n" id="nNg">0</span></button>
   </div>
 </nav>
 
@@ -35,8 +35,8 @@
 
   <!-- 意見を送る -->
   <section id="v-send">
-    <div class="card">
-      <h2><span class="postbox" style="width:34px;height:34px;border-radius:9px"><i style="width:15px;height:8px;border-width:2px"></i></span>匿名で意見を送る</h2>
+    <div class="card postcard">
+      <h2><span class="heading-ic" data-ic="postbox"></span>意見を送る(匿名ポスト投函)</h2>
       <p class="lead">名前や学年・クラスの入力は任意です。送った意見は <b>生徒会 → 教頭 → 校長 → 教育委員会</b> の順に審議され、進み具合をあとから確認できます。</p>
 
       <form id="form">
@@ -56,8 +56,8 @@
         <input type="password" id="pw2" minlength="6" maxlength="50" required autocomplete="new-password" autocapitalize="off">
         <label class="inline"><input type="checkbox" id="showpw"> パスワードを表示する</label>
         <div class="fielderr" id="pwErr" role="alert"></div>
-        <div class="info">🔑 あとで「進捗確認」に入力するのは、このパスワードだけです。<b>忘れると確認できなくなります</b>(あとから調べ直すことはできません)。
-          名前・誕生日・「1234」など、他の人に推測されやすいものは避けてください。他の人と同じパスワードは使えません。</div>
+        <div class="info"><span data-ic="lock"></span><div>あとで「進捗確認」に入力するのは、このパスワードだけです。<b>忘れると確認できなくなります</b>(あとから調べ直すことはできません)。
+          名前・誕生日・「1234」など、他の人に推測されやすいものは避けてください。他の人と同じパスワードは使えません。</div></div>
 
         <div class="row">
           <div><label for="grade">学年<span class="opt">任意</span></label>
@@ -74,10 +74,10 @@
             <small>チェックがない場合、公開ページには掲載されません(審議はされます)。</small></span>
         </label>
 
-        <div class="info">🔎 <b>重複チェック:</b> 投稿の前に、すでに出ている意見(審議中・成立・不成立)と内容が似ていないか自動で調べます。</div>
+        <div class="info"><span data-ic="bot"></span><div><b>AI重複チェック:</b> 投稿の前に、すでに出ている意見(審議中・成立・不成立)と内容が似ていないか自動で調べます。</div></div>
         <div class="note">⚠ 他の人の悪口や、個人が特定できる内容は書かないでください。</div>
 
-        <button class="btn red block" type="submit" id="sendBtn">ポストに投函する</button>
+        <button class="btn red block" type="submit" id="sendBtn"><span data-ic="postbox"></span><span id="sendLbl">ポストに投函する</span></button>
       </form>
 
       <div class="dup" id="dup" role="alert">
@@ -91,7 +91,7 @@
       </div>
 
       <div class="receipt" id="receipt" role="status">
-        <h3>✅ ご意見を受け付けました。</h3>
+        <h3>ご意見をお預かりしました</h3>
         <p>あなたの受付番号です(受け付けた順の番号です)。進み具合は、先ほど決めた <b>パスワード</b> だけで確認できます。受付番号の入力は不要です。</p>
         <div class="codes">
           <div><small>受付番号</small><b id="rNo"></b></div>
@@ -105,7 +105,7 @@
   <!-- 追跡 -->
   <section id="v-track" hidden>
     <div class="card">
-      <h2>📍 進み具合を確認する</h2>
+      <h2><span class="heading-ic" data-ic="pin"></span>お届け状況(進み具合)を確認する</h2>
       <p class="lead">意見を送るときに決めた <b>パスワード</b> を入力してください。受付番号の入力は要りません。</p>
       <form id="checkForm">
         <label for="cPw">パスワード</label>
@@ -122,6 +122,7 @@
   <section id="v-board" hidden>
     <div class="card">
       <h2 id="bTitle"></h2>
+      <div class="hero-ng" id="bHero" hidden>どの審査ステーションで、どんな理由で不成立になったかを公開しています。</div>
       <p class="lead" id="bLead"></p>
       <div class="filters">
         <div><label for="fKey">キーワード</label><input type="search" id="fKey" placeholder="タイトル・本文・コメント"></div>
@@ -141,12 +142,11 @@
 </main>
 
 <footer class="wrap">
-  <p>投稿は先生方が確認します。いじめや緊急の相談は、この目安箱ではなく、直接先生や相談窓口に伝えてください。</p>
+  <p><b>デジタル学校意見箱</b></p><p>投稿は先生方が確認します。いじめや緊急の相談は、この目安箱ではなく、直接先生や相談窓口に伝えてください。</p>
 </footer>
 
-<script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=4"></script>
+<script src="app.js?v=4"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -188,9 +188,9 @@
 
   /* ---------- タブ ---------- */
   var BOARD = {
-    open: { t: '💬 審議中の意見', l: '公開が許可され、先生方が確認した意見のうち、いま審議中のものです。「いいね」で賛成の気持ちを伝えられます。', k: 'pending' },
-    ok: { t: '✅ 成立掲示板', l: '生徒会・教頭・校長・教育委員会の全員が承認し、成立した意見です。', k: 'approved' },
-    ng: { t: '❌ 不成立になった意見と理由一覧', l: 'なぜ不成立となったのか、理由や審議結果を公開し、透明性を確保しています。', k: 'rejected' }
+    open: { t: '審議中の意見(配送中)', l: '公開が許可され、先生方が確認した意見のうち、いま審議中のものです。「いいね」で賛成の気持ちを伝えられます。', k: 'pending' },
+    ok: { t: '成立掲示板(お届け完了)', l: '生徒会・教頭・校長・教育委員会の全員が承認し、成立した意見です。', k: 'approved' },
+    ng: { t: '不成立になった意見と理由一覧(返送)', l: 'なぜ不成立となったのか、理由や審議結果を公開し、透明性を確保しています。', k: 'rejected' }
   };
   async function go(v) {
     view = v;
@@ -199,7 +199,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('on', t.getAttribute('data-view') === v); });
     window.scrollTo({ top: 0 });
     if (BOARD[v]) {
-      $('bTitle').textContent = BOARD[v].t; $('bLead').textContent = BOARD[v].l; $('fStageBox').hidden = (v !== 'open');
+      $('bTitle').textContent = BOARD[v].t; $('bHero').hidden = (v !== 'ng'); $('bLead').textContent = BOARD[v].l; $('fStageBox').hidden = (v !== 'open');
       $('board').innerHTML = '<div class="empty">読み込み中…</div>';
       await loadPub(); if (view === v) board();
     }
@@ -228,7 +228,7 @@
     var prob = YV.pwProblem(d.password);
     if (d.password !== $('pw2').value) prob = 'パスワードが、もう一度入力したものと一致しません。';
     if (prob) { $('pwErr').textContent = prob; $('pw').focus(); return; }
-    btn.disabled = true; btn.textContent = '送信中…';
+    btn.disabled = true; $('sendLbl').textContent = '送信中…';
     try {
       $('receipt').classList.remove('show');
       await loadPub();
@@ -243,7 +243,7 @@
         $('dup').classList.add('show'); $('dup').scrollIntoView({ behavior: 'smooth', block: 'center' });
       } else await submit(d);
     } catch (err) { pwOrErr(err); }
-    finally { btn.disabled = false; btn.textContent = 'ポストに投函する'; }
+    finally { btn.disabled = false; $('sendLbl').textContent = 'ポストに投函する'; }
   });
   $('dupForce').addEventListener('click', async function () {
     if (!pending) return;
@@ -275,7 +275,7 @@
     e.preventDefault();
     try {
       var p = await YV.track($('cPw').value);
-      $('checkResult').innerHTML = p ? '<div class="posts">' + trackCard(p) + '</div>'
+      $('checkResult').innerHTML = p ? '<h3 style="margin:18px 0 0;font-size:15px;display:flex;gap:6px;align-items:center">' + YV.icon('truck') + 'この意見のお届け状況</h3><div class="posts" style="margin-top:8px">' + trackCard(p) + '</div>'
         : '<div class="note" style="background:#fff1f1;border-color:#f3b4b4">そのパスワードの意見は見つかりませんでした。入力をご確認ください(大文字・小文字は区別しません)。</div>';
     } catch (err) { showErr(err); }
   });
