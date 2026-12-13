@@ -6,6 +6,6 @@
 
    空のままだと「デモモード」(そのブラウザの中だけに保存)で動きます。 */
 window.YV_CONFIG = {
-  supabaseUrl: 'https://akvtvpywhilyuliqemqn.supabase.co/rest/v1/',
+  supabaseUrl: 'https://akvtvpywhilyuliqemqn.supabase.co',
   supabaseAnonKey: 'sb_publishable_DMurx6CDQNGyzGV6ZJDHoA_bjL07zj9'
 };
